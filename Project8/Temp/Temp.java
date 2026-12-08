@@ -16,6 +16,7 @@ public class Temp
 		num = count++; 
 	}
     public int hashCode() { return num; }
+    public static void reset(int n) { count = n; }
 	public boolean spillTemp = false;
     public int spillCost;
 

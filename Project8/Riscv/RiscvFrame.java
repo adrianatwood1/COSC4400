@@ -377,5 +377,15 @@ public class RiscvFrame extends Frame.Frame
             s.accept(gen);
         return gen.instrs();
         }
+
+    public static Temp register(String name)
+    {
+	if (S0.toString().equals(name))
+	    return S0;
+	for (Temp t : registers)
+	    if (t.toString().equals(name))
+		return t;
+	return null;
+    }
    }
 

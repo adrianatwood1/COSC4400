@@ -31,6 +31,7 @@ public class Label
 	/**
 	 * Makes a new label with an arbitrary name.
 	 */
+	public static void reset() { count = 0; }
 	public Label() 
 	{
 		this("L" + count++);
