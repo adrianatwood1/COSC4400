@@ -1,13 +1,3 @@
-/* Copyright (C) 2009, Dennis Brylow
- * All rights reserved.  */
-
-package Assem;
-import java.io.PrintWriter;
-import java.util.Iterator;
-import Parse.*;
-import java.util.HashMap; 
-import java.util.List;
-import java.util.LinkedList;
 /**
  * COSC 4400 - Project 8
  * Instruction Selection
@@ -15,6 +5,19 @@ import java.util.LinkedList;
  * Dr.Brylow
  * TA-BOT:MAILTO adrian.atwood-langeler@marquette.edu patrick.panarese@marquette.edu
  */
+
+/* Copyright (C) 2009, Dennis Brylow
+ * All rights reserved.  */
+
+package Assem;
+import java.io.PrintWriter;
+import java.util.Iterator;
+
+import Parse.*;
+
+import java.util.HashMap; 
+import java.util.List;
+import java.util.LinkedList;
 
 public class Main 
 {
@@ -34,6 +37,35 @@ public class Main
 		System.err.println("\t-t\tOutput Trace Scheduling stage");
 		System.err.println("\t-v\tPrint version and exit");
 		System.exit(-2);
+	}
+
+	public static String dump(List<Translate.Frag> frags)
+	{
+		java.io.StringWriter sw = new java.io.StringWriter();
+		PrintWriter w = new PrintWriter(sw);
+		for (Translate.Frag frag : frags)
+		{
+			if (frag instanceof Translate.DataFrag)
+			{
+				w.println("DataFrag(");
+				w.println(frag);
+				w.println(")");
+			}
+			else
+			{
+				Translate.ProcFrag p = (Translate.ProcFrag) frag;
+				w.println("ProcFrag(");
+				p.frame.printFrame(w);
+				if (p.body != null)
+				{
+					new Tree.Print(w, p.body);
+					w.println();
+				}
+				w.println(")");
+			}
+		}
+		w.flush();
+		return sw.toString();
 	}
 
     public static void main(String args[])
@@ -64,7 +96,8 @@ public class Main
 			{   traceOutput = true;   }
 			else if (args[i].equals("-"))
 		    {
-				java.io.InputStreamReader isr = new java.io.InputStreamReader(System.in);
+				java.io.InputStreamReader isr = 
+					new java.io.InputStreamReader(System.in);
 				reader = new java.io.BufferedReader(isr);
 		    }
 			else
@@ -80,26 +113,59 @@ public class Main
 			    }
 		    }
 	    }
+		
 		if (null == reader)
 		{
-			java.io.InputStreamReader isr = new java.io.InputStreamReader(System.in);
+			java.io.InputStreamReader isr =
+				new java.io.InputStreamReader(System.in);
 			reader = new java.io.BufferedReader(isr);
 		}
-		LinkedList<Translate.Frag> frags = null;
+
+		String text = "";
 		try
 	    {
-			Absyn.Program ast = new MiniJavaParser(reader).Goal();
-			Types.GlobalSymbolTable global = new Types.GlobalSymbolTable();
-			ast.accept(new Semant.BuildSymbolVisitor(global));
-			for (String className : global.classes.keySet())
-				global.getClass(className).assembleInheritance(global);
-			Semant.Main.hasError = false;
-			ast.accept(new Semant.TypeCheckVisitor(global));
-			if (Semant.Main.hasError) System.exit(-1);
-			Translate.Translate translate =
-				new Translate.Translate(new Riscv.RiscvFrame(), global);
-			ast.accept(translate);
-			frags = new LinkedList<Translate.Frag>(translate.results());
+			StringBuilder sb = new StringBuilder();
+			char[] buf = new char[4096];
+			int n = reader.read(buf);
+			while (n > 0)
+		    {
+				sb.append(buf, 0, n);
+				n = reader.read(buf);
+		    }
+			text = sb.toString();
+	    }
+		catch (java.io.IOException ioe)
+	    {
+			System.err.println(ioe.toString());
+			System.exit(-1);
+	    }
+
+		LinkedList<Translate.Frag> frags = null;
+
+		try
+	    {
+			String trimmed = text.trim();
+			if (trimmed.startsWith("DataFrag") || trimmed.startsWith("ProcFrag"))
+		    {
+				frags = new ReadFrags(text, new Riscv.RiscvFrame()).Program();
+		    }
+			else
+		    {
+				Absyn.Program ast =
+					new MiniJavaParser(new java.io.StringReader(text)).Goal();
+				Types.GlobalSymbolTable global = new Types.GlobalSymbolTable();
+				ast.accept(new Semant.BuildSymbolVisitor(global));
+				for (String className : global.classes.keySet())
+					global.getClass(className).assembleInheritance(global);
+				Semant.Main.hasError = false;
+				ast.accept(new Semant.TypeCheckVisitor(global));
+				if (Semant.Main.hasError) System.exit(-1);
+				Translate.Translate translate =
+					new Translate.Translate(new Riscv.RiscvFrame(), global);
+				ast.accept(translate);
+				String ir = dump(translate.results());
+				frags = new ReadFrags(ir, new Riscv.RiscvFrame()).Program();
+		    }
 	    }
 		catch (ParseException p)
 	    {
@@ -172,6 +238,7 @@ public class Main
 					}
 					writer.flush();
 				}
+
 				List<Assem.Instr> code = p.frame.codeGen(traced);
 				if (assemOutput)
 				{
@@ -180,6 +247,7 @@ public class Main
 						writer.println(i);
 					}
 				}
+
 				writer.println("ProcFrag(");
 				p.frame.printFrame(writer);
 				for (Assem.Instr i : code)

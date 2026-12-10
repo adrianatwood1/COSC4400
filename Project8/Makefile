@@ -35,7 +35,7 @@ PROJECTSRC = $(ASTSRC) $(TYPESSRC) $(SEMANTSRC) $(TEMPSRC) $(TREESRC) \
 all:	$(PARSEDIR)/$(MJ_PARSER).java $(PROJECTSRC:.java=.class)
 	${JAVAC} ${JFLAGS} Absyn/*.java Symbol/*.java Types/*.java Semant/*.java \
 		Temp/*.java Tree/*.java Frame/*.java Riscv/*.java Translate/*.java \
-		Assem/*.java Canon/*.java
+		Assem/*.java Canon/*.java Parse/ReadFrags.java
 
 $(PARSEDIR)/$(MJ_PARSER).java: $(PARSEDIR)/$(MJ_PARSER).jj
 	cd $(PARSEDIR); ${JAVACC} $(MJ_PARSER).jj;

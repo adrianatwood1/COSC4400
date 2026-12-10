@@ -101,17 +101,19 @@ public class Codegen implements Tree.CodeVisitor {
         if (n.dst instanceof Tree.MEM){
             Tree.Exp addr = ((Tree.MEM) n.dst).exp;
             if (addr instanceof Tree.BINOP && ((Tree.BINOP) addr).binop == Tree.BINOP.PLUS){
-                Tree.BINOP b = (Tree.BINOP) addr;
+                 Tree.BINOP b = (Tree.BINOP) addr;
                 if (fits(b.right)){
                     Temp s = n.src.accept(this);
                     Temp base = b.left.accept(this);
-                    emit(new Assem.OPER("\tsw\t`s0,\t" + value(b.right) + "(`s1)", null, L(s, base), null));
+                    emit(new Assem.OPER("\tsw\t`s0,\t" + value(b.right) + "(`s1)",
+                                        null, L(s, base), null));
                     return;
                 }
                 if (fits(b.left)){
                     Temp s = n.src.accept(this);
                     Temp base = b.right.accept(this);
-                    emit(new Assem.OPER("\tsw\t`s0,\t" + value(b.left) + "(`s1)",null, L(s, base), null));
+                    emit(new Assem.OPER("\tsw\t`s0,\t" + value(b.left) + "(`s1)",
+                                        null, L(s, base), null));
                     return;
                 }
             }
@@ -165,7 +167,7 @@ public class Codegen implements Tree.CodeVisitor {
             }
         }
         Temp a = n.exp.accept(this);
-        emit(new Assem.OPER("\tlw\t`d0,\t0(`s0)", L(r), L(a), null));
+        emit(new Assem.OPER("\tlw\t`d0,\t(`s0) // this guy", L(r), L(a), null));        
         return r;
     }
     private void regReg(String op, Temp r, Tree.Exp left, Tree.Exp right){

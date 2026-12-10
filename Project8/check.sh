@@ -58,7 +58,7 @@ flag_of() { if [ "$1" = "-f" ]; then echo ""; else echo "$1"; fi; }
 # compared before the final assembly exists
 keep() {
     case "$1" in
-        -c|-b|-t|-p) awk '/^\/\* \*\*\*\*/{p=1} /^ProcFrag\(/{p=0} p' ;;
+        -c|-b|-t|-p) awk '/^\/\* \*\*\*\*/{p=1} p{i=index($0,"ProcFrag("); if(i>0){if(i>1)print substr($0,1,i-1); p=0} else print}' ;;
         *) cat ;;
     esac
 }

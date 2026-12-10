@@ -334,9 +334,9 @@ public class Translate implements Absyn.TreeVisitor {
     public Exp visit(Absyn.EqualExpr e)    { return relcx(Tree.CJUMP.EQ, e.ex1, e.ex2); }
     public Exp visit(Absyn.NotEqExpr e)    { return relcx(Tree.CJUMP.NE, e.ex1, e.ex2); }
 
-    public Exp visit(Absyn.Not e){
+     public Exp visit(Absyn.Not e){
         Exp exp = e.e.accept(this);
-        return new IfThenElseExp(exp, new Ex(CONST(0)), new Ex(CONST(1)));
+        return new NotExp(exp);
     }
 
     public Exp visit(Absyn.NewArray e){
