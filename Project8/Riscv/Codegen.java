@@ -119,7 +119,7 @@ public class Codegen implements Tree.CodeVisitor {
             }
             Temp s = n.src.accept(this);
             Temp base = addr.accept(this);
-            emit(new Assem.OPER("\tsw\t`s0,\t0(`s1)", null, L(s, base), null));
+            emit(new Assem.OPER("\tsw\t`s0,\t(`s1)", null, L(s, base), null));
         } else {
             Temp s = n.src.accept(this);
             Temp d = n.dst.accept(this);
@@ -143,9 +143,11 @@ public class Codegen implements Tree.CodeVisitor {
         emit(new Assem.OPER("\tli\t`d0,\t" + n.value, L(r), null, null));
         return r;
     }
-    public Temp visit(Tree.NAME n){
+     public Temp visit(Tree.NAME n){
         Temp r = new Temp();
-        emit(new Assem.OPER("\tla\t`d0,\t" + n.label, L(r), null, null));
+        LinkedList<Label> names = new LinkedList<Label>();
+        names.add(n.label);
+        emit(new Assem.OPER("\tla\t`d0,\t`n0", L(r), null, null, names));
         return r;
     }
     public Temp visit(Tree.TEMP n){
@@ -167,7 +169,7 @@ public class Codegen implements Tree.CodeVisitor {
             }
         }
         Temp a = n.exp.accept(this);
-        emit(new Assem.OPER("\tlw\t`d0,\t(`s0) // this guy", L(r), L(a), null));        
+        emit(new Assem.OPER("\tlw\t`d0,\t(`s0)", L(r), L(a), null));
         return r;
     }
     private void regReg(String op, Temp r, Tree.Exp left, Tree.Exp right){
@@ -198,15 +200,15 @@ public class Codegen implements Tree.CodeVisitor {
             }
         } else if (op == Tree.BINOP.MUL){
             if (power2(n.right)){
-                regImm("sll", r, n.left, log2(n.right));
+                regImm("slli", r, n.left, log2(n.right));
             } else if (power2(n.left)){
-                regImm("sll", r, n.right, log2(n.left));
+                regImm("slli", r, n.right, log2(n.left));
             } else {
                 regReg("mul", r, n.left, n.right);
             }
         } else if (op == Tree.BINOP.DIV){
             if (power2(n.right)){
-                regImm("sra", r, n.left, log2(n.right));
+                regImm("srai", r, n.left, log2(n.right));
             } else {
                 regReg("div", r, n.left, n.right);
             }
@@ -228,19 +230,19 @@ public class Codegen implements Tree.CodeVisitor {
             }
         } else if (op == Tree.BINOP.LSHIFT){
             if (fits(n.right)){
-                regImm("sll", r, n.left, value(n.right));
+                regImm("slli", r, n.left, value(n.right));
             } else {
                 regReg("sll", r, n.left, n.right);
             }
         } else if (op == Tree.BINOP.RSHIFT){
             if (fits(n.right)){
-                regImm("srl", r, n.left, value(n.right));
+                regImm("srli", r, n.left, value(n.right));
             } else {
                 regReg("srl", r, n.left, n.right);
             }
         } else if (op == Tree.BINOP.ARSHIFT){
             if (fits(n.right)){
-                regImm("sra", r, n.left, value(n.right));
+                regImm("srai", r, n.left, value(n.right));
             } else {
                 regReg("sra", r, n.left, n.right);
             }

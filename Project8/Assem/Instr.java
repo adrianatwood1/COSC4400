@@ -1,8 +1,8 @@
 /* Copyright (C) 1997-2003, Purdue Research Foundation of Purdue University.
  * All rights reserved.  */
 package Assem;
-import Temp.Temp;
 import Temp.Label;
+import Temp.Temp;
 import java.util.List;
 
 /**
@@ -15,6 +15,7 @@ public abstract class Instr
     public Temp[] use;
     public Temp[] def;
     public List<Label> jumps;
+	public List<Label> names;
 
 	public void output(java.io.PrintWriter writer)
 	{
@@ -36,6 +37,13 @@ public abstract class Instr
 		{
 			writer.print(" jumps(");
 			for (Label label : jumps)
+			{   writer.print(label + " ");   }
+			writer.print(")");
+		}
+		if ((names != null) && (names.size() > 0))
+		{
+			writer.print(" names(");
+			for (Label label : names)
 			{   writer.print(label + " ");   }
 			writer.print(")");
 		}
@@ -82,6 +90,12 @@ public abstract class Instr
 				{
 					int n = Character.digit(assem.charAt(++i),10);
 					s.append(jumps.get(n).toString());
+					break;
+				}
+				case 'n': 
+				{
+					int n = Character.digit(assem.charAt(++i),10);
+					s.append(names.get(n).toString());
 					break;
 				}
 				case '`':

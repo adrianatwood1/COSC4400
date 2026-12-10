@@ -1,8 +1,8 @@
 /* Copyright (C) 1997-2003, Purdue Research Foundation of Purdue University.
  * All rights reserved.  */
 package Assem;
-import Temp.Temp;
 import Temp.Label;
+import Temp.Temp;
 import java.util.List;
 
 /**
@@ -18,6 +18,11 @@ public class OPER extends Instr
 		use = s;
 		def = d;
 		jumps = j;
+    }
+	public OPER(String a, Temp[] d, Temp[] s, List<Label> j, List<Label> n) 
+	{
+		this(a, d, s, j);
+		names = n;
     }
 
 	public void output(java.io.PrintWriter writer)
