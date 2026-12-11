@@ -144,6 +144,11 @@ public class Translate implements Absyn.TreeVisitor {
         ClassSymbolTable cst = global.getClass(c.name);
         Label vtable = new Label(c.name + "__vtable");
         vtableEnv.put(c.name, vtable);
+        for (Absyn.MethodDecl m : c.methods){
+            if (m.name.equals("main")){
+                return;
+            }
+        }
         List<Label> entries = new LinkedList<Label>();
         for (MethodSymbolTable m : cst.objectMethods.values()){
             entries.add(new Label(nameMangle(m.parentClass.name, m.name)));

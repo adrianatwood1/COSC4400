@@ -269,6 +269,7 @@ public class Codegen implements Tree.CodeVisitor {
                 used.add(RiscvFrame.argRegs[count]);
             } else {
                 int off = (count - RiscvFrame.argRegs.length) * frame.wordSize();
+                frame.maxArgOffset = Math.max(frame.maxArgOffset, off + frame.wordSize());
                 emit(new Assem.OPER("\tsw\t`s0,\t" + off + "(`s1)", null, L(t, RiscvFrame.SP), null));
             }
             count++;
