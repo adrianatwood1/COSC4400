@@ -79,6 +79,13 @@ for file in $files; do
     run_board $input
     board_output < $TMP/raw.txt > $TMP/mine.txt
 
+    # the board echoes typed input followed by a newline, which javac doesn't do
+    if [ "$input" != "/dev/null" ]; then
+        while read -r v; do
+            perl -0777 -i -pe "s/\Q$v\E\n//" $TMP/mine.txt
+        done < $input
+    fi
+
     if ! grep -q "=== End of Program ===" $TMP/raw.txt; then
         echo "[FAIL] $file   never reached End of Program (crash or hang):"
         tr -d '\r' < $TMP/raw.txt | tail -5
