@@ -39,6 +39,8 @@ LDFLAGS := -T$(LDSCRIPT) --gc-sections --static
 UBOOTOPTS := -A riscv -O u-boot -T kernel -a 0x42000000 \
              -C none -e 0x42000000 -n Xinu
 
+$(VERBOSE).SILENT:
+
 .PHONY: all clean indent
 
 all: xinu.boot

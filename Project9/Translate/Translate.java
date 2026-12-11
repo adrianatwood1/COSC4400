@@ -415,12 +415,38 @@ public class Translate implements Absyn.TreeVisitor {
         return new Ex(frame.extCall(Symbol.symbol("new"), args));
     }
 
+    private static String unescape(String text){
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; i < text.length(); i++){
+            char c = text.charAt(i);
+            if (c != '\\' || i + 1 == text.length()){
+                s.append(c);
+                continue;
+            }
+            char n = text.charAt(++i);
+            switch (n){
+                case 'n':  s.append('\n'); break;
+                case 't':  s.append('\t'); break;
+                case 'b':  s.append('\b'); break;
+                case 'f':  s.append('\f'); break;
+                case 'r':  s.append('\r'); break;
+                case '0':  s.append('\0'); break;
+                case '"':  s.append('"'); break;
+                case '\'': s.append('\''); break;
+                case '\\': s.append('\\'); break;
+                default:   s.append('\\').append(n); break;
+            }
+        }
+        return s.toString();
+    }
+
     public Exp visit(Absyn.StringLiteral e){
         // the parser keeps the quotes on the string so we strip them off
         String text = e.value;
         if (text.length() >= 2 && text.startsWith("\"") && text.endsWith("\"")){
             text = text.substring(1, text.length() - 1);
         }
+        text = unescape(text);
         String result = text.intern();
         Label lab = strings.get(result);
         if (lab != null){

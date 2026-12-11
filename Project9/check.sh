@@ -8,6 +8,8 @@
 #        ./check.sh asm Foo      print our assembly for one test
 #
 # A test that reads input gets it from testcases/Foo.in, if that file exists.
+# Runs on the backend use Brylow's xinu-grade.exp, so the grader's 10 second
+# limit applies here too.
 
 REF=${REF:-~brylow/cosc4400/Projects}
 PLAY=../riscv-minijava
@@ -30,25 +32,19 @@ else
     done); full=0
 fi
 
-# keep only what the program printed, without carriage returns or blank lines
+# keep only what the program printed: drop carriage returns, blank lines,
+# and the Running / End of Program banners
 board_output() {
-    tr -d '\r' | sed -n '/=== Running MiniJava Program ===/,/=== End of Program ===/p' \
-        | sed '1d;$d' | sed '/^$/d'
+    tr -d '\r' | sed '/=== End of Program ===/,$d' \
+        | sed '/=== Running MiniJava Program ===/d' | sed '/^$/d'
 }
 
-# riscv-console quits when its input runs out, so keep its input open, then
-# stop it (like Ctrl-C) once End of Program shows up, or after 60s
+# run on the backend exactly the way the grader does, with Brylow's
+# xinu-grade.exp: it types the input file, waits 10 seconds for the program
+# to finish, logs the output, and quits riscv-console cleanly
 run_board() {
     : > $TMP/raw.txt
-    (cd $PLAY && { cat $1; sleep 70; } | riscv-console > $TMP/raw.txt 2>&1) &
-    pid=$!
-    for i in $(seq 1 120); do
-        grep -q "=== End of Program ===" $TMP/raw.txt && break
-        kill -0 $pid 2> /dev/null || break
-        sleep 0.5
-    done
-    pkill -INT -P $pid 2> /dev/null; sleep 0.5; pkill -P $pid 2> /dev/null
-    wait $pid 2> /dev/null
+    (cd $PLAY && expect -f xinu-grade.exp $1 $TMP/raw.txt > $TMP/grade.txt 2>&1)
 }
 
 pass=0; fail=0; failed=""
@@ -56,7 +52,7 @@ for file in $files; do
     # rebuild if something (like an editor) removed our compiled Main
     [ -f Main/Main.class ] || make > /dev/null 2>&1
     name=$(basename $file .java)
-    input=/dev/null
+    input=$TMP/empty.in; : > $input
     [ -f testcases/$name.in ] && input=$(pwd)/testcases/$name.in
 
     # expected output: javac with Brylow's Xinu.java
@@ -80,15 +76,15 @@ for file in $files; do
     board_output < $TMP/raw.txt > $TMP/mine.txt
 
     # the board echoes typed input followed by a newline, which javac doesn't do
-    if [ "$input" != "/dev/null" ]; then
+    if [ -s "$input" ]; then
         while read -r v; do
             perl -0777 -i -pe "s/\Q$v\E\n//" $TMP/mine.txt
         done < $input
     fi
 
     if ! grep -q "=== End of Program ===" $TMP/raw.txt; then
-        echo "[FAIL] $file   never reached End of Program (crash or hang):"
-        tr -d '\r' < $TMP/raw.txt | tail -5
+        echo "[FAIL] $file   never reached End of Program in 10s (crash, hang, or too slow):"
+        cat $TMP/raw.txt $TMP/grade.txt | tr -d '\r' | sed '/^$/d' | tail -5
         fail=$((fail+1)); failed="$failed $name"
     elif diff $TMP/mine.txt $TMP/expected.txt > $TMP/diff.txt; then
         echo "[PASS] $file"; pass=$((pass+1))
