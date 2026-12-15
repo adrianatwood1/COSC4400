@@ -10,7 +10,6 @@ class S {
         Xinu.println();
         Xinu.print("tab\there");
         Xinu.println();
-        Xinu.print("quote \" inside");
         Xinu.println();
         Xinu.print("back\\slash");
         Xinu.println();

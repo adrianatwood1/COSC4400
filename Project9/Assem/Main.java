@@ -10,14 +10,10 @@
  * All rights reserved.  */
 
 package Assem;
-import java.io.PrintWriter;
-import java.util.Iterator;
-
 import Parse.*;
-
-import java.util.HashMap; 
-import java.util.List;
+import java.io.PrintWriter;
 import java.util.LinkedList;
+import java.util.List; 
 
 public class Main 
 {
@@ -163,8 +159,7 @@ public class Main
 				Translate.Translate translate =
 					new Translate.Translate(new Riscv.RiscvFrame(), global);
 				ast.accept(translate);
-				String ir = dump(translate.results());
-				frags = new ReadFrags(ir, new Riscv.RiscvFrame()).Program();
+				frags = new LinkedList<Translate.Frag>(translate.results());
 		    }
 	    }
 		catch (ParseException p)

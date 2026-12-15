@@ -1,15 +1,15 @@
-package Main;
 /**
  * COSC 4400 - Final Project
  * Full MiniJava compiler. Reads a MiniJava program from standard input
  * (or a file named on the command line) and prints RISC-V assembly
- * ready to drop into riscv-minijava/program.S.
  * Phases: parse, type check, translate, canonicalize, instruction
  * selection, register allocation, then print.
  * @authors adrian atwood pj panarese
  * Instructor Dr.Brylow
  * TA-BOT:MAILTO adrian.atwood-langeler@marquette.edu patrick.panarese@marquette.edu
  */
+package Main;
+
 import java.io.PrintWriter;
 import java.util.LinkedList;
 import java.util.List;
@@ -18,7 +18,7 @@ public class Main {
     public static void main(String[] args){
         java.io.Reader reader;
         try {
-            if (args.length > 0){
+            if (args.length > 0 && !args[0].equals("-")){
                 reader = new java.io.FileReader(args[0]);
             } else {
                 reader = new java.io.InputStreamReader(System.in);
@@ -50,6 +50,7 @@ public class Main {
             // data section first: vtables and strings
             for (Translate.Frag frag : translate.results()){
                 if (frag instanceof Translate.DataFrag){
+                    if (frag.toString().contains("__main")) continue;
                     writer.println(frag);
                 }
             }

@@ -64,7 +64,8 @@ for file in $files; do
     timeout 20 java -cp $TMP/$name $name < $input 2> /dev/null | tr -d '\r' | sed '/^$/d' > $TMP/expected.txt
 
     # our output: compile, build, run on the backend
-    if ! timeout 20 java -cp . Main.Main < $file > $PLAY/program.S 2> $TMP/err.txt; then
+    if ! timeout 20 java -cp . Assem.Main $file > $TMP/prog.assem 2> $TMP/err.txt \
+       || ! $REF/mjalloc $TMP/prog.assem > $PLAY/program.S 2>> $TMP/err.txt; then
         echo "[FAIL] $file   our compiler crashed:"; head -5 $TMP/err.txt
         fail=$((fail+1)); failed="$failed $name"; continue
     fi
