@@ -19,6 +19,7 @@ public class SpillAlloc {
     private HashMap<Temp, Integer> slots = new HashMap<Temp, Integer>();
     private int framesize;
     private String name;
+    private int spMoved = 0;
 
     private static final String[] useScratch = { "t0", "t1", "t4", "t5" };
     private static final String defScratch = "t2";
@@ -67,6 +68,7 @@ public class SpillAlloc {
 
     // load or store at sp + off, even when off is too big for 12 bits
     private void stack(String op, String reg, int off){
+        off = off - spMoved;
         if (off >= -2048 && off <= 2047){
             emit("\t" + op + "\t" + reg + ",\t" + off + "(sp)");
         } else {
@@ -150,6 +152,10 @@ public class SpillAlloc {
             }
         }
         emit(format(i, uses, defs));
+        if (i.def != null && i.def.length == 1 && i.def[0] == RiscvFrame.SP && i.assem.startsWith("\taddi")){
+            String a = i.assem.trim();
+            spMoved += Integer.parseInt(a.substring(a.lastIndexOf('\t') + 1).trim());
+        }
         if (spilledDef != null){
             stack("sd", defScratch, slots.get(spilledDef));
         }

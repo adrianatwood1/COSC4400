@@ -56,6 +56,12 @@ public class Codegen implements Tree.CodeVisitor {
     private static int log2(Tree.Exp e){
         return Integer.numberOfTrailingZeros(((Tree.CONST) e).value);
     }
+    private boolean isFP(Tree.Exp e){
+        return e instanceof Tree.TEMP && ((Tree.TEMP) e).temp == frame.FP();
+    }
+    private String fpOffset(int off){
+        return off + "+" + frame.name + "_framesize";
+    }
     private void move(Temp d, Temp s){
         emit(new Assem.MOVE("\tmv\t`d0,\t`s0", d, s));
     }
@@ -102,6 +108,11 @@ public class Codegen implements Tree.CodeVisitor {
             Tree.Exp addr = ((Tree.MEM) n.dst).exp;
             if (addr instanceof Tree.BINOP && ((Tree.BINOP) addr).binop == Tree.BINOP.PLUS){
                  Tree.BINOP b = (Tree.BINOP) addr;
+                if (fits(b.right) && isFP(b.left)){
+                    Temp s = n.src.accept(this);
+                    emit(new Assem.OPER("\tsw\t`s0,\t" + fpOffset(value(b.right)) + "(`s1)", null, L(s, RiscvFrame.SP), null));
+                    return;
+                }
                 if (fits(b.right)){
                     Temp s = n.src.accept(this);
                     Temp base = b.left.accept(this);
@@ -157,6 +168,10 @@ public class Codegen implements Tree.CodeVisitor {
         Temp r = new Temp();
         if (n.exp instanceof Tree.BINOP && ((Tree.BINOP) n.exp).binop == Tree.BINOP.PLUS){
             Tree.BINOP b = (Tree.BINOP) n.exp;
+            if (fits(b.right) && isFP(b.left)){
+                emit(new Assem.OPER("\tlw\t`d0,\t" + fpOffset(value(b.right)) + "(`s0)", L(r), L(RiscvFrame.SP), null));
+                return r;
+            }
             if (fits(b.right)){
                 Temp base = b.left.accept(this);
                 emit(new Assem.OPER("\tlw\t`d0,\t" + value(b.right) + "(`s0)", L(r), L(base), null));
@@ -259,33 +274,51 @@ public class Codegen implements Tree.CodeVisitor {
         }
         return r;
     }
-    public Temp visit(Tree.CALL n){
-        int count = 0;
-        LinkedList<Temp> used = new LinkedList<Temp>();
+        public Temp visit(Tree.CALL n){
+        LinkedList<Temp> args = new LinkedList<Temp>();
         for (Tree.Exp arg : n.args){
-            Temp t = arg.accept(this);
+            args.add(arg.accept(this));
+        }
+        Temp f = null;
+        if (!(n.func instanceof Tree.NAME)){
+            f = n.func.accept(this);
+        }
+        LinkedList<Temp> used = new LinkedList<Temp>();
+        int count = 0;
+        for (Temp t : args){
             if (count < RiscvFrame.argRegs.length){
                 move(RiscvFrame.argRegs[count], t);
                 used.add(RiscvFrame.argRegs[count]);
-            } else {
-                int off = (count - RiscvFrame.argRegs.length) * frame.wordSize();
-                frame.maxArgOffset = Math.max(frame.maxArgOffset, off + frame.wordSize());
-                emit(new Assem.OPER("\tsw\t`s0,\t" + off + "(`s1)", null, L(t, RiscvFrame.SP), null));
             }
             count++;
         }
-        if (n.func instanceof Tree.NAME){
+        int extra = count - RiscvFrame.argRegs.length;
+        int space = 0;
+        if (extra > 0){
+            space = (extra * frame.wordSize() + 15) / 16 * 16;
+            emit(new Assem.OPER("\taddi\t`d0,\t`s0,\t" + (-space), L(RiscvFrame.SP), L(RiscvFrame.SP), null));
+            count = 0;
+            for (Temp t : args){
+                if (count >= RiscvFrame.argRegs.length){
+                    int off = (count - RiscvFrame.argRegs.length) * frame.wordSize();
+                    emit(new Assem.OPER("\tsw\t`s0,\t" + off + "(`s1)", null, L(t, RiscvFrame.SP), null));
+                }
+                count++;
+            }
+        }
+        if (f == null){
             emit(new Assem.OPER("\tcall\t" + ((Tree.NAME) n.func).label,
                                 RiscvFrame.calldefs.clone(), used.toArray(new Temp[0]), null));
         } else {
-            Temp f = n.func.accept(this);
             LinkedList<Temp> uses = new LinkedList<Temp>();
             uses.add(f);
             uses.addAll(used);
-            emit(new Assem.OPER("\tjalr\t`s0",
-                                RiscvFrame.calldefs.clone(), uses.toArray(new Temp[0]), null));
+            emit(new Assem.OPER("\tjalr\t`s0",RiscvFrame.calldefs.clone(), uses.toArray(new Temp[0]), null));
         }
         emit(new Assem.OPER("\t// Call sink", null, RiscvFrame.calldefs.clone(), null));
+        if (space > 0){
+            emit(new Assem.OPER("\taddi\t`d0,\t`s0,\t" + space,L(RiscvFrame.SP), L(RiscvFrame.SP), null));
+        }
         return frame.RV();
+        }
     }
-}
